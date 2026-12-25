@@ -1,12 +1,14 @@
+import { useUiLanguage } from "../UiLanguage";
+import "../../assets/styles/dialog-layout.scss";
 
-import React, { type FC, useEffect, useContext, createContext } from "react";
+import React, { type FC, useEffect, useContext, createContext, useRef } from "react";
 import cx from "classnames";
-import { Button } from "../Button/Button";
 import "./drawer.scss";
 
-interface DrawerProps {
+export interface DrawerProps {
   isOpen: boolean;
-  onClose: () => void;
+  onClose?: () => void;
+  busy?: boolean;
   title?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -31,24 +33,21 @@ export const Drawer: FC<DrawerProps> = ({
   closeButton = true,
   backdropClickable = true,
   level,
+  busy = false,
 }) => {
+  const panelRef = useRef<HTMLElement>(null);
   const parentLevel = useContext(DrawerContext);
   const currentLevel = level !== undefined ? level : parentLevel + 1;
   const baseZIndex = 9999;
   const zIndex = baseZIndex + currentLevel * 100;
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
+      if (e.key === "Escape" && !e.defaultPrevented && isOpen && !busy && !document.querySelector("dialog:modal")) {
+        const drawers = Array.from(document.querySelectorAll<HTMLElement>(".drawer-panel.open"));
+        const topDrawer = drawers.reduce<HTMLElement | undefined>((top, panel) =>
+          !top || Number(panel.style.zIndex) >= Number(top.style.zIndex) ? panel : top, undefined);
+        if (topDrawer === panelRef.current) onClose?.();
       }
     };
 
@@ -59,8 +58,9 @@ export const Drawer: FC<DrawerProps> = ({
     return () => {
       document.removeEventListener("keydown", handleEsc);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, busy]);
 
+  const { translate } = useUiLanguage();
   if (!isOpen) {
     return null;
   }
@@ -75,7 +75,7 @@ export const Drawer: FC<DrawerProps> = ({
       >
         <div
           className="drawer-backdrop"
-          onClick={backdropClickable ? onClose : undefined}
+          onClick={backdropClickable && !busy ? onClose : undefined}
           role="presentation"
           style={{
             zIndex: zIndex,
@@ -83,6 +83,7 @@ export const Drawer: FC<DrawerProps> = ({
         />
 
         <aside
+          ref={panelRef}
           className={cx("drawer-panel", {
             open: isOpen,
             [`drawer-panel--${position}`]: position,
@@ -97,17 +98,18 @@ export const Drawer: FC<DrawerProps> = ({
           }}
           role="dialog"
           aria-modal="true"
+          aria-busy={busy || undefined}
           aria-label={title}
         >
           {title && (
             <div className="drawer-header">
               <h3 className="drawer-header__title">{title}</h3>
 
-              {closeButton && (
+              {closeButton && onClose && !busy && (
                 <button
                   className="drawer-header__close"
                   onClick={onClose}
-                  aria-label="Close drawer"
+                  aria-label={translate("Close drawer")}
                   type="button"
                 >
                   ✕

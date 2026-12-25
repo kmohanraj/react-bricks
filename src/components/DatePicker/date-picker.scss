@@ -1,0 +1,127 @@
+@use "../../assets/styles/_variables" as *;
+
+.app-date-picker {
+  @include field-size;
+  &[data-size="xs"] .app-date-field input { padding-block: 4px; }
+  position: relative;
+  min-width: 0;
+
+  .app-date-field {
+    display: grid;
+    gap: 4px;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+
+    label { font-weight: 650; }
+    span { color: var(--error); }
+
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: var(--control-height);
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--white);
+      color: var(--text-primary);
+      font: inherit;
+      cursor: pointer;
+    }
+  }
+}
+
+.app-calendar button {
+  min-height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+
+  &:enabled:hover { background: var(--neutral); }
+  &:disabled { opacity: .4; cursor: default; }
+}
+
+.app-calendar {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  box-sizing: border-box;
+  width: min(260px, calc(100vw - 24px));
+  background: var(--white);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 16%);
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  &:focus { outline: none; }
+}
+
+.app-calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 8px;
+
+  strong {
+    flex: 1;
+    text-align: center;
+    font-size: 0.875rem;
+  }
+
+  button {
+    flex: 0 0 26px;
+    padding: 0;
+    font-size: 1.25rem;
+  }
+}
+
+.app-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  font-size: 0.85rem;
+
+  span {
+    padding-block: 5px;
+    text-align: center;
+    color: var(--text-secondary);
+  }
+
+  button {
+    padding: 0;
+    border-color: transparent;
+
+    &[aria-current="date"] {
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--white);
+      font-weight: 700;
+    }
+
+    &[aria-current="date"][aria-pressed="true"] {
+      box-shadow: inset 0 0 0 2px var(--white);
+    }
+  }
+}
+
+.app-calendar-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+
+  button {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+  }
+}
