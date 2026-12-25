@@ -1,3 +1,5 @@
+import { FieldAction } from "../FieldAction";
+import { useUiLanguage } from "../UiLanguage";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import moment from "moment-timezone";
 import cx from "classnames";
@@ -5,17 +7,17 @@ import { TInputField } from "../../types/type";
 import RenderCalendar from "./Calender";
 import "./input.scss";
 import { formatPrice } from "../../helper/helper";
-import { formatDateDisplay } from "../../helper/date.helper";
+import { formatDateDisplay, toZonedStartOfDay } from "../../helper/date.helper";
 
 const getErrorClass = (error: boolean) => cx("message", { error });
 const getLabelClass = (
-  value: string | number,
+  floatLabel: boolean,
   error: boolean,
   preFixIcon?: string,
   showLabel?: boolean,
 ) => {
   const cls = cx({
-    "has-value": value,
+    "has-value": floatLabel,
     error,
     "has-prefix": preFixIcon,
     "hide-label": !showLabel,
@@ -66,8 +68,10 @@ export const Input = <T,>({
   suffixOnClick,
   altName,
   inputType,
+  inputMode,
   onBlur,
   isDisabled,
+  readOnly,
   maxLength,
   autoComplete = "off",
   variant = "ghost",
@@ -78,15 +82,21 @@ export const Input = <T,>({
   isDatePicker,
   isShowPastDate,
   isTextArea,
-  hideFloating = false,
+  hideFloating: hideLabel,
   rows,
+  size = "md",
+  onClear,
 }: TInputField) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const calendarRef = useRef<HTMLInputElement>(null);
   const errorClass = getErrorClass(!!error);
   const [showPassword, setShowPassword] = useState(false);
+  const isPassword = inputType === "password" && !isTextArea;
+  const description = [message && `${inputId}-hint`, error && `${inputId}-error`].filter(Boolean).join(" ");
 
+  const hideFloating = hideLabel || size === "xs";
+  const search = !isTextArea && (inputType === "search" || /^search/i.test(name));
   const inputClass = getInputClass(
     customClass,
     variant,
@@ -98,8 +108,9 @@ export const Input = <T,>({
   );
   // Date setter
   const today = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(today.getMonth());
-  const [selectedYear, setSelectedYear] = useState(today.getFullYear());
+  const calendarTimeZone = timeZone || "UTC";
+  const [selectedMonth, setSelectedMonth] = useState(0);
+  const [selectedYear, setSelectedYear] = useState(0);
   const [isDateShow, setIsDateShow] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isFocused, setIsFocused] = useState(false);
@@ -109,7 +120,7 @@ export const Input = <T,>({
     ? !hideFloating || (!isFocused && !hasValue)
     : true;
   const labelClass = getLabelClass(
-    value as string,
+    hasValue || isFocused,
     !!error,
     preFixIcon,
     showLabel,
@@ -131,6 +142,7 @@ export const Input = <T,>({
     onChange?.(inputValue);
   };
 
+  const { translate } = useUiLanguage();
   const handleDateSelect = (day: number) => {
     const selectedDate = new Date(selectedYear, selectedMonth, day);
     setSelectedDate(selectedDate);
@@ -141,7 +153,7 @@ export const Input = <T,>({
 
   const handleOnBlur = (e: any) => {
     onBlur?.();
-    setIsFocused(value ? true : false);
+    setIsFocused(false);
   };
 
   useEffect(() => {
@@ -168,18 +180,32 @@ export const Input = <T,>({
     }
   }, [isDatePicker]);
 
-  let effectiveSelectedDate: Date | null = null;
-  if (selectedDate) {
-    effectiveSelectedDate = selectedDate;
-  } else if (value) {
-    // Try to parse value as date
-    const m = moment(value, "DD/MM/YYYY", true);
-    effectiveSelectedDate = m.isValid() ? m.toDate() : null;
-  }
+  const parsedDate = isDatePicker && typeof value === "string"
+    ? moment.tz(value, ["DD/MM/YYYY", moment.ISO_8601], true, calendarTimeZone)
+    : null;
+  const effectiveSelectedDate = value === undefined
+    ? selectedDate
+    : parsedDate?.isValid()
+      ? new Date(parsedDate.year(), parsedDate.month(), parsedDate.date())
+      : null;
+
+  const openCalendar = () => {
+    if (!isDatePicker || isDateShow) return;
+    const visibleDate = effectiveSelectedDate ?? toZonedStartOfDay(today, calendarTimeZone);
+    setSelectedMonth(visibleDate.getMonth());
+    setSelectedYear(visibleDate.getFullYear());
+    setIsDateShow(true);
+  };
 
   return (
-    <span className={inputClass}>
-      <span className="input-field__input-wrapper">
+    <span className={inputClass} data-size={size}>
+      <span
+        className="input-field__input-wrapper"
+        onClick={(event) => {
+          if (event.target !== event.currentTarget || isDisabled) return;
+          (isTextArea ? textAreaRef.current : inputRef.current)?.focus();
+        }}
+      >
         {preFixIcon && (
           <img
             className="prefix-icon"
@@ -188,7 +214,7 @@ export const Input = <T,>({
             role="presentation"
           />
         )}
-        {sufFixIcon && (
+        {sufFixIcon && !search && !(hasValue && onClear) && (
           <img
             className="suffix-icon"
             src={sufFixIcon}
@@ -205,6 +231,8 @@ export const Input = <T,>({
             value={value ?? ""}
             required={isRequired}
             aria-required={isRequired}
+            aria-invalid={Boolean(error)}
+            aria-describedby={description || undefined}
             onChange={handleInputChange}
             onBlur={handleOnBlur}
             onFocus={() => handleInputFocus(setIsDateShow, setIsFocused)}
@@ -212,24 +240,68 @@ export const Input = <T,>({
             disabled={isDisabled}
             maxLength={maxLength}
             rows={rows ?? 4}
+            readOnly={readOnly}
           />
         ) : (
           <input
             ref={inputRef}
             name={name}
             id={inputId}
-            type={inputType}
+            type={isPassword && showPassword ? "text" : inputType}
+            inputMode={inputMode}
+            spellCheck={isPassword ? false : undefined}
+            autoCapitalize={isPassword ? "none" : undefined}
             value={isCommaSeparate ? formatPrice(Number(value)) : (value ?? "")}
             required={isRequired}
             aria-required={isRequired}
+            aria-invalid={Boolean(error)}
+            aria-describedby={description || undefined}
             onChange={handleInputChange}
             onBlur={handleOnBlur}
-            onFocus={() => handleInputFocus(setIsDateShow, setIsFocused)}
+            onFocus={() => {
+              setIsFocused(true);
+              openCalendar();
+            }}
+            onClick={openCalendar}
+            onKeyDown={(event) => {
+              if (!isDatePicker) return;
+              if (event.key === "Escape" && isDateShow) {
+                event.stopPropagation();
+                setIsDateShow(false);
+              } else if (event.key === "ArrowDown" && !isDateShow) {
+                event.preventDefault();
+                openCalendar();
+              }
+            }}
+            aria-expanded={isDatePicker ? isDateShow : undefined}
             autoComplete={autoComplete}
             disabled={isDisabled}
             maxLength={maxLength}
-            readOnly={isDatePicker}
+            readOnly={isDatePicker || readOnly}
           />
+        )}
+        {!isDisabled && !readOnly && hasValue && (search || onClear) ? (
+          <FieldAction label={translate(placeholder)} onClear={()=>{
+            if (onClear) onClear(); else onChange("");
+            if (search) inputRef.current?.focus();
+          }}/>
+        ) : search ? <FieldAction label={placeholder}/> : null}
+        {isPassword && !sufFixIcon && (
+          <button
+            className="input-password-toggle"
+            type="button"
+            disabled={isDisabled}
+            aria-controls={inputId}
+            aria-label={translate(showPassword ? "Hide {field}" : "Show {field}").replace("{field}", () => placeholder.toLowerCase())}
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((visible) => !visible)}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="2.5" />
+              {showPassword && <path d="M3 3 21 21" />}
+            </svg>
+          </button>
         )}
         <label className={labelClass} htmlFor={inputId}>
           {placeholder}
@@ -240,7 +312,7 @@ export const Input = <T,>({
         <div ref={calendarRef}>
           <RenderCalendar
             today={today}
-            timeZone={timeZone || "UTC"}
+            timeZone={calendarTimeZone}
             isShowPastDate={isShowPastDate}
             setSelectedMonth={setSelectedMonth}
             setSelectedYear={setSelectedYear}
@@ -252,8 +324,8 @@ export const Input = <T,>({
           />
         </div>
       )}
-      {message && <span className="message">{message}</span>}
-      {error && <span className={errorClass}>{error}</span>}
+      {message && <span className="message" id={`${inputId}-hint`}>{message}</span>}
+      {error && <span className={errorClass} id={`${inputId}-error`}>{error}</span>}
     </span>
   );
 };

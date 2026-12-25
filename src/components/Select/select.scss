@@ -32,6 +32,8 @@
 }
 
 .select {
+  @include field-size;
+  &[data-size="xs"] .select_control { padding-block: 4px; }
   position: relative;
   box-sizing: border-box;
   // min-width: 18.75rem;
@@ -45,7 +47,8 @@
     background-color: var(--white);
     display: flex;
     position: relative;
-    min-height: 1.75rem;
+    min-height: var(--control-height);
+    align-items: center;
     padding: 8px 50px 8px 15px;
     // padding: 28px 50px 8px 15px;
 
@@ -78,12 +81,10 @@
       }
     }
     &.floating {
-        // min-height: 3.75rem;
-        min-height: 58px;
-        padding-top: 1.75rem;
+        padding-top: var(--label-top);
         padding-left: 0.9375rem;
         padding-right: 50px;
-        padding-bottom: 0;
+        padding-bottom: var(--label-bottom);
       .select__values {
         min-height: 24px;
       }
@@ -99,23 +100,49 @@
     }
 
     .select__values {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      box-shadow: none;
+
       &.is-single {
+        position: relative;
+        display: flex;
+        align-items: center;
         overflow: hidden;
         text-overflow: ellipsis;
+
+        .select__value {
+          display: block;
+          min-width: 0;
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          border: none;
+          background: transparent;
+          box-shadow: none;
+        }
       }
       &.is-multi {
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
+        align-content: flex-start;
         gap: 0.3125rem;
         overflow: hidden;
         user-select: none;
         width: 100%;
-        max-width: calc(100% - 50px);
+        max-width: 100%;
 
         .select__multi__value {
           display: flex;
+          flex: 0 0 auto;
           border-radius: 0.125rem;
-          margin: 0.125rem;
+          margin: 0;
           background-color: var(--btn-secondary);
           color: var(--text-primary);
           font-size: 85%;
@@ -147,6 +174,17 @@
             }
           }
         }
+
+        .select_input__field {
+          position: relative;
+          inset: auto;
+          flex: 1 1 1.25rem;
+          width: auto;
+          min-width: 1.25rem;
+          max-width: 100%;
+          height: 1.5rem;
+          opacity: 1;
+        }
       }
     }
     .right-section {
@@ -173,11 +211,53 @@
       }
     }
 
-    input {
-      border: 0;
-      &:focus {
-        outline: none;
+    input,
+    .select_input__field {
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      min-width: 0;
+      width: 100%;
+      font: inherit;
+      color: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+
+      &:focus,
+      &:focus-visible,
+      &:read-only {
+        outline: none !important;
+        border: none !important;
+        box-shadow: none !important;
       }
+      &:read-only {
+        outline: none !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+    }
+
+    .select__values.is-single .select_input__field:read-only {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .select__values.is-multi .select_input__field {
+      position: relative;
+      inset: auto;
+      flex: 1 1 1.25rem;
+      width: auto;
+      min-width: 1.25rem;
+      max-width: 100%;
+      height: 1.5rem;
+      opacity: 1;
     }
 
     .suffix-icon {
@@ -212,7 +292,8 @@
 
       &.is-focus,
       &.has-value {
-        top: 0.3125rem;
+        top: 4px;
+        line-height: 14px;
         transform: none !important;
         letter-spacing: -0.0219rem;
         transform: scale(0.66);

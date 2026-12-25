@@ -71,6 +71,7 @@ const TableBody = <T extends Record<string, any>>({
               return (
                 <td
                   key={String(col.key)}
+                  data-align={col.align}
                   onClick={() => (onAction ? onAction?.(row) : onEdit?.(row))}
                   style={cellMaxWidth ? { maxWidth: cellMaxWidth, width: cellMaxWidth } : undefined}
                   className={cx({

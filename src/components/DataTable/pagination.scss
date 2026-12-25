@@ -1,16 +1,21 @@
-.pagination {
-  display: flex;
-  padding: 20px 2px;
-  float: right;
-  align-items: center;
-  &.center {
-    float: unset;
-    justify-content: center;
-  }
-  &.left {
-    float: left;
-  }
-  &-page-count {
-    padding: 10px;
+.ui-pager {
+  display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;padding:16px 0;
+  font-size:.875rem;font-variant-numeric:tabular-nums;container-type:inline-size;
+  &.right{justify-content:space-between}
+  &.center{justify-content:center}
+  &.left{justify-content:flex-start}
+  >div,.ui-pager-pages>span{display:flex;align-items:center;gap:6px}
+  .ui-pager-size .select{width:88px;min-width:88px}
+  .ui-pager-size .select__menu{top:auto;bottom:100%;max-height:210px}
+  button{box-sizing:border-box;min-height:36px;min-width:36px;border-radius:9px;background:var(--white,#fff);border:1px solid var(--border,#d2dfda);color:var(--btn-primary,#10674f);padding:0 9px;font:inherit;}
+  button{cursor:pointer;font-weight:600}
+  button:hover:not(:disabled){border-color:currentColor}
+  button[aria-current]{background:var(--btn-primary,#10674f);color:white}
+  button:disabled{opacity:.4;cursor:default}
+  @container(max-width:550px){
+    >div,.ui-pager-pages>span{gap:3px}
+    >div,.ui-pager-range{width:100%;justify-content:center;text-align:center}
+    button{min-width:29px;padding:0 4px}
+    .ui-pager-pages{flex-wrap:wrap}
   }
 }

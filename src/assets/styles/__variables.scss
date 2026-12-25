@@ -3,6 +3,10 @@
 
 // CSS Custom Properties for runtime theming
 :root {
+  --field-height-xs: 36px;
+  --field-height-inside: 60px;
+  --field-height-standard: 56px;
+  --field-height-compact: 48px;
   --primary: #28a9c3;
   --secondary: #d6ebef;
   --neutral: #e8f0f2;
@@ -68,5 +72,20 @@ $breakpoints: (
     }
   } @else {
     @warn "Invalid breakpoints type or missing second breakpoint for 'between'.";
+  }
+}
+
+// Field size is local so nested controls never inherit a toolbar's size.
+@mixin field-size {
+  --control-height: var(--field-height-standard);
+  --label-top: 22px; --label-bottom: 5px;
+  &[data-size="xs"] { --control-height: var(--field-height-xs); }
+  &[data-size="sm"] {
+    --control-height: var(--field-height-compact);
+    --label-top: 19px; --label-bottom: 2px;
+  }
+  &:is([data-size="lg"], [data-size="large"]) {
+    --control-height: var(--field-height-inside);
+    --label-top: 24px; --label-bottom: 7px;
   }
 }
