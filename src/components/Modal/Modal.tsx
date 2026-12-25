@@ -1,6 +1,7 @@
-
-
-import { useEffect, ReactNode } from "react";
+import { useUiLanguage } from "../UiLanguage";
+import "../../assets/styles/dialog-layout.scss";
+import { useId, useLayoutEffect, useRef } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Button } from "../Button/Button";
 import "./modal.scss";
 
@@ -10,91 +11,88 @@ interface ModalAction {
   onClick: () => void;
 }
 
-interface ModalProps {
+export interface ModalProps {
   isOpen: boolean;
-  onClose: () => void;
+  onClose?: () => void;
   title?: string;
   children: ReactNode;
+  footer?: ReactNode;
+  width?: number;
+  busy?: boolean;
+  customClass?: string;
   actions?: ModalAction[];
   closeButton?: boolean;
   backdropClickable?: boolean;
 }
 
 export const Modal = ({
-  isOpen,
-  onClose,
-  title,
-  children,
-  actions,
-  closeButton = true,
-  backdropClickable = true,
+  isOpen, onClose, title, children, footer, width = 480, busy,
+  customClass, actions, closeButton = true, backdropClickable = true,
 }: ModalProps) => {
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
+  const ref = useRef<HTMLDialogElement>(null);
+  const backdropPressed = useRef(false);
+  const titleId = useId();
+
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!isOpen || !dialog) return;
+    const previousFocus = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
       }
     };
+  }, [isOpen]);
 
-    if (isOpen) {
-      document.addEventListener("keydown", handleEsc);
-      document.body.style.overflow = "hidden";
-    }
+  const requestClose = () => {
+    if (!busy) onClose?.();
+  };
 
-    return () => {
-      document.removeEventListener("keydown", handleEsc);
-      document.body.style.overflow = "";
-    };
-  }, [isOpen, onClose]);
+  const { translate } = useUiLanguage();
+  if (!isOpen) return null;
 
   return (
-    <div className={`modal-overlay ${isOpen ? "show" : ""}`}>
-      <div
-        className="modal-backdrop"
-        onClick={backdropClickable ? onClose : undefined}
-        role="presentation"
-      />
-
-      <div
-        className="modal-content"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-      >
-        {title && (
-          <div className="modal-header">
-            <h3 className="modal-header__title">{title}</h3>
-
-            {closeButton && (
-              <button
-                className="modal-header__close"
-                onClick={onClose}
-                aria-label="Close modal"
-                type="button"
-              >
-                ✕
-              </button>
+    <dialog
+      ref={ref}
+      className={`workspace-popup${customClass ? ` ${customClass}` : ""}`}
+      style={{ "--popup-width": `${width}px` } as CSSProperties}
+      aria-labelledby={title ? titleId : undefined}
+      aria-label={title ? undefined : translate("Dialog")}
+      aria-busy={busy || undefined}
+      {...{ closedby: busy ? "none" : undefined }}
+      onKeyDown={(event) => { if (busy && event.key === "Escape") event.preventDefault(); }}
+      onCancel={(event) => { event.preventDefault(); requestClose(); }}
+      onPointerDown={(event) => { backdropPressed.current = event.target === event.currentTarget; }}
+      onClick={(event) => {
+        if (backdropClickable && backdropPressed.current && event.target === event.currentTarget) requestClose();
+        backdropPressed.current = false;
+      }}
+    >
+      <div className="workspace-popup-panel">
+        {(title || (onClose && closeButton)) && (
+          <header className="workspace-popup-header">
+            {title && <h2 id={titleId}>{title}</h2>}
+            {onClose && closeButton && (
+              <button type="button" className="workspace-popup-close" aria-label={translate("Close dialog")}
+                onClick={requestClose} disabled={busy}>×</button>
             )}
-          </div>
+          </header>
         )}
-
-        <div className="modal-body">{children}</div>
-
-        {actions && actions.length > 0 && (
-          <div className="modal-footer">
-            {actions.map((action, index) => (
-              <Button
-                key={index}
-                label={action.label}
-                variant={action.variant || "secondary"}
-                onClick={action.onClick}
-              />
+        <div className="workspace-popup-body">
+          {children}
+          <div id={`${titleId}-feedback`} data-popup-feedback role="status" />
+        </div>
+        {(footer || Boolean(actions?.length)) && (
+          <footer className="workspace-popup-footer">
+            {footer ?? actions?.map(({ label, variant = "secondary", onClick }, index) => (
+              <Button key={index} label={label} variant={variant} onClick={onClick} isDisabled={busy} />
             ))}
-          </div>
+          </footer>
         )}
       </div>
-    </div>
+    </dialog>
   );
 };
 

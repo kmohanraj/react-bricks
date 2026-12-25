@@ -1,0 +1,28 @@
+.ui-search-icon, button.ui-field-clear {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+}
+.ui-search-icon { width: 19px; height: 19px; right: 14px; pointer-events: none; }
+button.ui-field-clear {
+  z-index: 2;
+  right: 3px;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+  &:hover, &:focus-visible { background: var(--neutral); color: var(--primary); }
+}
+.input-field__input-wrapper:has(.ui-search-icon, .ui-field-clear) {
+  padding-right: 46px;
+  background-image: none !important;
+  label { max-width: calc(100% - 62px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  input::-webkit-search-cancel-button { display: none; }
+}

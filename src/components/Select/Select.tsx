@@ -1,3 +1,4 @@
+import { useUiLanguage } from "../UiLanguage";
 import {
   ChangeEvent,
   FC,
@@ -9,7 +10,7 @@ import {
 import cx from "classnames";
 import { TOption, TSelect } from "../../types/type";
 import arrowDown from "../../assets/icons/arrow-down.svg";
-import closeIcon from "../../assets/icons/close.svg";
+import { FieldAction } from "../FieldAction";
 import { EllipsisLoader } from "../EllipsisLoader/EllipsisLoader";
 import { Image } from "../Image/Image";
 import "./select.scss";
@@ -31,8 +32,11 @@ export const Select: FC<TSelect> = ({
   customClass,
   variant = "ghost",
   noRecordMessage,
-  hideFloating = false,
+  formatOptionLabel = (label) => label,
+  size = "md",
+  hideFloating: hideLabel,
 }) => {
+  const { translate } = useUiLanguage();
   const initialState = isMulti ? ([] as any) : {};
   const [searchValue, setSearchValue] = useState<string>("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -41,6 +45,7 @@ export const Select: FC<TSelect> = ({
   const removeRef = useRef<HTMLDivElement>(null);
   const [selectedValue, setSelectedValue] = useState(initialState);
 
+  const hideFloating = hideLabel || size === "xs";
   const selectClass = cx(
     "select_control",
     variant,
@@ -89,10 +94,8 @@ export const Select: FC<TSelect> = ({
   };
 
   useEffect(() => {
-    if (value) {
-      setSelectedValue(value);
-    }
-  }, [value]);
+    setSelectedValue(value || (isMulti ? [] : {}));
+  }, [value, isMulti]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -107,16 +110,17 @@ export const Select: FC<TSelect> = ({
     };
   }, []);
 
+  const canClear = !isDisabled && !isLoading && (isClearable ?? (!!onClear && selectedValue.id !== options[0]?.id)) &&
+    (isMulti ? selectedValue.length > 0 : Object.keys(selectedValue).length > 0);
+  const clearSelection = () => {
+    setIsMenuOpen(false);
+    setSearchValue("");
+    if (!onClear || isClearable) setSelectedValue(initialState);
+    onClear?.(inputId);
+    inputRef.current?.focus();
+  };
   const handleOnKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    const keyCode = e.keyCode;
-    const checkKeyCode = searchValue.length < 1 && keyCode === 8 && !isMulti;
-    if (checkKeyCode) {
-      if (Object.keys(selectedValue).length > 0) {
-        setSelectedValue(initialState);
-        onClear?.(inputId);
-      }
-      setSearchValue("");
-    }
+    if (e.key === "Backspace" && !searchValue && !isMulti && !isSearchable && canClear) clearSelection();
   };
 
   const removeOption = (option: TOption) => {
@@ -127,6 +131,10 @@ export const Select: FC<TSelect> = ({
     const newValue = removeOption(option);
     setSelectedValue(newValue);
     onSelect(newValue);
+    if (!isMulti) {
+      setIsMenuOpen(false);
+      setSearchValue("");
+    }
   };
 
   const handleOnSelect = (option: TOption) => {
@@ -146,6 +154,10 @@ export const Select: FC<TSelect> = ({
     }
     setSelectedValue(newValue);
     onSelect(newValue);
+    if (!isMulti) {
+      setIsMenuOpen(false);
+      setSearchValue("");
+    }
   };
 
   const filterOptions = () => {
@@ -156,7 +168,7 @@ export const Select: FC<TSelect> = ({
       options &&
       options.filter(
         (option) =>
-          option.label.toLowerCase().indexOf(searchValue.toLocaleLowerCase()) >=
+          formatOptionLabel(option.label).toLocaleLowerCase().indexOf(searchValue.toLocaleLowerCase()) >=
           0,
       )
     );
@@ -176,7 +188,7 @@ export const Select: FC<TSelect> = ({
           selectedValue &&
           selectedValue?.map((opt: TOption) => (
             <div key={opt.id} className="select__multi__value">
-              <div className="select__multi__value__label">{opt.label}</div>
+              <div className="select__multi__value__label">{formatOptionLabel(opt.label)}</div>
               <div
                 className="select__multi__value__remove"
                 ref={removeRef}
@@ -187,7 +199,7 @@ export const Select: FC<TSelect> = ({
             </div>
           ))
         ) : (
-          <span className="select__value">{selectedValue.label}</span>
+          <span className="select__value">{formatOptionLabel(selectedValue.label)}</span>
         )}
       </>
     );
@@ -207,16 +219,16 @@ export const Select: FC<TSelect> = ({
           className={`select__option ${
             !isMulti && selectedValue.id === option.id ? "is-selected" : ""
           }`}
-          onClick={() => handleOnSelect(option)}
+          onClick={(e) => { e.stopPropagation(); handleOnSelect(option); }}
         >
-          {option.label}
+          {formatOptionLabel(option.label)}
         </div>
       );
     }
   };
 
   return (
-    <div className={cx("select", customClass)}>
+    <div className={cx("select", customClass)} data-size={size}>
       <div className={selectClass} ref={selectRef} onClick={handleOnSelectBox}>
         <div className={selectValueClass}>
           {checkSelectionOption()}
@@ -245,24 +257,8 @@ export const Select: FC<TSelect> = ({
               <EllipsisLoader size="sm" />
             </span>
           )}
-          {isClearable &&
-            (selectedValue.length > 0 ||
-              Object.keys(selectedValue).length > 0) && (
-              <Image
-                src={closeIcon as never}
-                className="clear-all"
-                onClick={() =>
-                  !isDisabled && setSelectedValue(isMulti ? [] : {})
-                }
-                alt="Close"
-              />
-            )}
-          <Image
-            src={arrowDown as never}
-            className={suffixIConClass}
-            role="presentation"
-            alt="Arrow Down"
-          />
+          {canClear ? <FieldAction label={translate(placeholder)} onClear={clearSelection}/> :
+            <Image src={arrowDown as never} className={suffixIConClass} role="presentation" alt="Arrow Down" />}
         </div>
       </div>
       {isMenuOpen && (
@@ -270,7 +266,7 @@ export const Select: FC<TSelect> = ({
           <div className="select__menu-list">
             {filterOptions().length === 0 ? (
               <div className="no-options">
-                {noRecordMessage ? noRecordMessage : "No Records"}
+                {translate(noRecordMessage || "No Records")}
               </div>
             ) : (
               filterOptions()?.map((option: TOption, index: number) =>

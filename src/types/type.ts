@@ -7,7 +7,8 @@ import {
   SyntheticEvent,
   SetStateAction,
   ComponentType,
-  FocusEvent
+  FocusEvent,
+  InputHTMLAttributes
 } from "react";
 
 export type TButton = {
@@ -69,7 +70,11 @@ export type TEllipsisLoader = {
   size?: "sm" | "md" | "lg";
 };
 
+export type FieldSize = "xs" | "sm" | "md" | "lg" | "default" | "large";
+
 export type TInputFields = {
+  onClear?: () => void;
+  size?: FieldSize;
   name: string;
   value: string | number | null;
   onChange: (
@@ -88,12 +93,14 @@ export type TInputFields = {
   sufFixIcon?: any;
   suffixOnClick?: any;
   altName?: string;
-  inputType?: "text" | "number" | "email" | "password" | "tel" | "url" | "date";
+  inputType?: "text" | "search" | "number" | "email" | "password" | "tel" | "url" | "date";
+  inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
   isSelect?: boolean;
   selectOptions?: any;
   onSelect?: any;
   onBlur?: () => void;
   isDisabled?: boolean;
+  readOnly?: boolean;
   maxLength?: number;
   autoComplete?: string;
   isNumber?: boolean;
@@ -145,6 +152,7 @@ export type TOption = {
 };
 
 export type TSelect = {
+  size?: FieldSize;
   value: any;
   error?: string;
   inputId?: string;
@@ -162,9 +170,11 @@ export type TSelect = {
   customClass?: string;
   variant?: "primary" | "ghost";
   noRecordMessage?: string;
+  formatOptionLabel?: (label: string) => string;
 };
 
 export type TColumn<T> = {
+  align?: "left" | "center" | "right";
   key: keyof T;
   label: string;
   selector?: (column: T[keyof T], row?: T) => ReactNode;

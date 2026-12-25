@@ -1,0 +1,34 @@
+.skeleton-loader {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--surface-radius, 12px);
+  background: var(--white);
+}
+
+.skeleton-line {
+  height: 14px;
+  border-radius: 5px;
+  background: var(--neutral);
+}
+
+.skeleton-label {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.skeleton-line:nth-of-type(3n + 2) { width: 80%; }
+.skeleton-line:nth-of-type(3n + 3) { width: 62%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-line { animation: skeleton-pulse 1.4s ease-in-out infinite alternate; }
+}
+
+@keyframes skeleton-pulse {
+  to { opacity: 0.48; }
+}
